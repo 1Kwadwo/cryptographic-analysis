@@ -3,257 +3,222 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Market Verdict</title>
+<title>Market Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a strict pharmacist's label for money: clear dose, clear warnings, no hype.
-   IDEA: each coin gets a prescription label: verdict, reasons, dosage (position size), warnings.
-   PICTURE: the price chart with 50/200-day lines and support/resistance drawn on it.
-   COLOUR and TYPE: white, emerald for buy, pale pink for wait, red for sell, black ink; Schibsted Grotesk.
-   LAYOUT: coin strip, then a two-block label (verdict | chart), then checklists and the plan. */
+   IDEA: each coin gets a prescription label: verdict, evidence, dosage (position size), warnings, what is missing.
+   PICTURE: the daily chart with EMA 50/200, support/resistance and the trade plan drawn on it.
+   COLOUR and TYPE: white, emerald for buy, pale pink for wait, red for sell/avoid, black ink; Schibsted Grotesk.
+   LAYOUT: coin picker, two-block label (verdict | chart), timeframes, score, plan, report. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0d0c,#eef5f1);--mut:light-dark(#5b625e,#9fb0a7);--line:light-dark(#e3e6e4,#1d3329);
 --buy:#00a86b;--wait:light-dark(#ffd6e0,#5a2a37);--waitInk:light-dark(#4a0e1f,#ffe3ea);--sell:#d4213d;--card:light-dark(#f6f8f7,#0a1f16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
 h2{font-size:22px;margin:0 0 12px;line-height:1.2}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 .sub{color:var(--mut);margin:6px 0 0}
 button,input{font:inherit;font-size:16px}
 .btn{min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:6px;font-weight:700;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--ink)}
-.btn:focus-visible,.coin:focus-visible,input:focus-visible{outline:3px solid var(--buy);outline-offset:2px}
-.coins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:20px}
-.coin{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:2px;min-height:44px}
-.coin[aria-selected=true]{border-color:var(--ink)}
-.coin b{font-size:18px}.coin small{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.pill{justify-self:start;font-size:13px;font-weight:800;padding:1px 8px;border-radius:4px}
-.v-BUY{background:var(--buy);color:#fff}.v-WAIT{background:var(--wait);color:var(--waitInk)}.v-SELL{background:var(--sell);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink)}.btn:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--buy);outline-offset:2px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.chip{min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.pick form{display:flex;gap:8px}.pick input{width:130px;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-transform:uppercase}
 .label{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border:2px solid var(--ink);border-radius:10px;overflow:hidden}
-.verdict{padding:clamp(18px,2.5vw,32px);display:grid;gap:14px;align-content:start}
-.big{font-size:clamp(56px,9vw,96px);font-weight:800;line-height:.95;letter-spacing:-.02em}
-.verdict.v-WAIT .meter{background:light-dark(#fff8,#0003)}
-.meter{height:10px;border-radius:5px;background:#fff4;position:relative;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;background:currentColor}
-.reason{font-size:17px;margin:0}
-.do{display:grid;gap:8px;margin:0;padding:0;list-style:none}.do li{padding:10px 12px;border-radius:6px;background:light-dark(#ffffff55,#00000033)}
-.do b{display:block;font-size:13px;opacity:.85}
+.verdict{padding:clamp(18px,2.5vw,30px);display:grid;gap:12px;align-content:start}
+.v-BUY{background:var(--buy);color:#fff}.v-WAIT{background:var(--wait);color:var(--waitInk)}.v-SELL{background:var(--sell);color:#fff}.v-NONE{background:var(--card);color:var(--ink)}
+.big{font-size:clamp(48px,8vw,88px);font-weight:800;line-height:.95;letter-spacing:-.02em}.big.long{font-size:clamp(30px,4.2vw,46px);line-height:1.05}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.facts div{background:light-dark(#ffffff66,#00000033);border-radius:6px;padding:8px 10px}.facts b{display:block;font-size:18px}.facts span{font-size:13px;opacity:.85}
+.meter{height:10px;border-radius:5px;background:light-dark(#0000001a,#ffffff26);overflow:hidden}.meter i{display:block;height:100%;background:currentColor}
+.reason{margin:0;font-size:17px}.hold{padding:10px 12px;border-radius:6px;background:light-dark(#ffffff55,#00000033)}.hold b{display:block;font-size:13px;opacity:.85}
 .chartbox{padding:16px 16px 8px;border-left:2px solid var(--ink);display:grid;grid-template-rows:auto 1fr auto}
-.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut)}.key span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.fig{position:relative;min-height:360px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}.key span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
-ul.change{margin:0;padding-left:20px}ul.change li{margin:4px 0}
-table{border-collapse:collapse;width:100%}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:13px;color:var(--mut);font-weight:500}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rname{font-weight:700}.why{color:var(--mut);font-size:15px}
-.score{display:grid;grid-template-columns:1fr 1fr;width:120px;height:14px;background:var(--line);border-radius:3px;position:relative}
-.score::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.score i{display:block;height:100%}.score .n{justify-self:end;background:var(--sell)}.score .p{grid-column:2;background:var(--buy)}.score .p.s{background:var(--sell)}
-.sc{display:flex;gap:10px;align-items:center;justify-content:flex-end;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
-.panel{background:var(--card);border-radius:10px;padding:clamp(16px,2.5vw,28px)}
-.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.t2{color:var(--buy);font-weight:700}.t1{color:var(--buy)}.t0{color:var(--mut)}.t-1{color:var(--sell)}.t-2{color:var(--sell);font-weight:700}
+.cat{border-bottom:1px solid var(--line);padding:10px 0}.cat summary{display:grid;grid-template-columns:minmax(0,1fr) 140px 64px;gap:12px;align-items:center;cursor:pointer;list-style:none;min-height:32px}
+.cat summary::-webkit-details-marker{display:none}.cat summary b::before{content:"+ ";color:var(--mut)}.cat[open] summary b::before{content:"− "}
+.bar{height:12px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.cat ul{margin:8px 0 4px;padding-left:20px;color:var(--mut);font-size:15px}.cat li{margin:4px 0}.cat li em{font-style:normal;color:var(--sell)}
+ul.list{margin:0;padding-left:20px}ul.list li{margin:4px 0}
+.panel{background:var(--card);border-radius:10px;padding:clamp(16px,2.5vw,26px)}
+.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
 label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}label.f input{min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.check input{width:22px;height:22px;accent-color:var(--sell)}
-.ai{white-space:pre-wrap;margin-top:12px}
-.note{font-size:13px;color:var(--mut)}
-.err{background:var(--wait);color:var(--waitInk);padding:12px 16px;border-radius:6px}
-.loading{padding:60px 0;color:var(--mut)}
+pre{white-space:pre-wrap;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;background:var(--card);border-radius:8px;padding:16px;margin:0 0 12px;max-height:560px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.note{font-size:13px;color:var(--mut)}.err{background:var(--wait);color:var(--waitInk);padding:12px 16px;border-radius:6px}
 @media(max-width:900px){.label{grid-template-columns:1fr}.chartbox{border-left:0;border-top:2px solid var(--ink)}.grid2{grid-template-columns:1fr}}
-@media(max-width:600px){.coins{grid-template-columns:repeat(3,minmax(0,1fr))}.inputs{grid-template-columns:1fr}table{font-size:14px}.score{width:70px}.hide-s{display:none}}
-@media(prefers-reduced-motion:no-preference){.meter i{transition:width .6s ease}}
+@media(max-width:600px){.inputs,.facts{grid-template-columns:1fr 1fr}.cat summary{grid-template-columns:minmax(0,1fr) 70px 56px}table{font-size:14px}.hide-s{display:none}}
+@media(prefers-reduced-motion:no-preference){.meter i,.bar i{transition:width .6s ease}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top">
-    <div><h1>Market verdict</h1><p class="sub" id="sub">A strict checklist for Binance spot. Loading live data…</p></div>
-    <button class="btn ghost" id="refresh">Refresh data</button>
+  <h1>Market intelligence</h1>
+  <p class="sub" id="sub">Evidence-based verdicts for Binance spot. Capital preservation first.</p>
+  <div class="pick" id="pick">
+    <button class="chip" data-s="BTC">BTC</button><button class="chip" data-s="ETH">ETH</button><button class="chip" data-s="SOL">SOL</button><button class="chip" data-s="BNB">BNB</button><button class="chip" data-s="XRP">XRP</button>
+    <form id="any"><input id="sym" placeholder="Any coin" aria-label="Any Binance USDT coin, e.g. DOGE" maxlength="15" autocomplete="off"><button class="btn">Analyse</button></form>
+    <button class="btn ghost" id="refresh">Refresh</button>
   </div>
-  <nav class="coins" id="coins" role="tablist" aria-label="Coins"></nav>
 </div></header>
-<main id="main"><div class="band wrap loading" id="loading">Fetching daily candles, funding rates and the Fear &amp; Greed index…</div></main>
+<main id="main"><div class="band wrap note">Fetching six timeframes, the order book, funding, sentiment and fundamentals…</div></main>
 <footer class="band"><div class="wrap note">
-  <p><b>Education, not financial advice.</b> This tool applies a fixed checklist to public data. It can be wrong, data can be late, and crypto can fall fast. Never risk money you need, never trade with borrowed money, and always set your stop-loss before you buy.</p>
-  <p id="srcs">Data: Binance spot daily candles (fallback Kraken), Binance/OKX/Bybit perpetual funding rates, alternative.me Fear &amp; Greed index. CPI and Fed dates from bls.gov and federalreserve.gov.</p>
+  <p><b>Education, not financial advice.</b> The score is an analytical assessment, not a probability of profit. Data can be late or wrong; the engine says so when it can tell. Never risk money you need, never trade with borrowed money, and set your stop-loss before you buy.</p>
+  <p>Data: Binance spot (candles, order book, 24h volume), Binance/OKX/Bybit funding, CoinGecko (cross-check price, supply, rank, developer activity, global market), alternative.me Fear &amp; Greed, bls.gov and federalreserve.gov calendars. On-chain and social data are not connected and score zero.</p>
 </div></footer>
 <script type="module">
-import { analyze, stats } from '/lib/engine.js';
+import { analyze, report, usd, TREND } from '/lib/engine.js';
 import { EVENTS } from '/lib/events.js';
 {
-const COINS = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP'];
-const NOTES = {
-  BTC: 'No token unlocks (fixed supply). Watch ETF flows and big exchange news.',
-  ETH: 'No scheduled unlocks. Usage: fees and activity on Ethereum and its layer 2s.',
-  SOL: 'Some staked/locked supply unlocks over time; check tokenomist.ai. Network outages have hit price before.',
-  BNB: 'Tied to Binance itself: exchange or regulatory news matters most.',
-  XRP: 'Ripple releases escrowed XRP monthly; court and regulatory news moves it.',
-};
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (p) => p == null || isNaN(p) ? 'n/a' : '$' + (p >= 100 ? Math.round(p).toLocaleString('en-US') : p >= 1 ? p.toFixed(2) : p.toFixed(4));
-const sgn = (x) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mv:' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mv:' + k, JSON.stringify(v)); } catch {} } };
+const sgn = (x) => x == null || !isFinite(x) ? 'n/a' : (x > 0 ? '+' : '') + x.toFixed(1) + '%';
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mi:' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mi:' + k, JSON.stringify(v)); } catch {} } };
+const tone = (v) => v.includes('BUY') ? 'BUY' : v === 'WAIT' ? 'WAIT' : v === 'INSUFFICIENT DATA' ? 'NONE' : 'SELL';
+let D = null, A = null, cur = (location.hash.slice(1) || store.get('sym', 'BTC')).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTC';
 
-let DATA = null, RES = {}, cur = (location.hash.slice(1) || store.get('coin', 'btc')).toUpperCase();
-if (!COINS.includes(cur)) cur = 'BTC';
-
-async function load() {
-  document.getElementById('sub').textContent = 'A strict checklist for Binance spot. Loading live data…';
+async function load(sym = cur) {
+  cur = sym; store.set('sym', cur); history.replaceState(null, '', '#' + cur.toLowerCase());
+  document.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === cur));
+  document.getElementById('sub').textContent = `Loading ${cur}…`;
   try {
-    const r = await fetch('/api/data' + (DATA ? '?t=' + Date.now() : ''));
+    const r = await fetch('/api/data?sym=' + encodeURIComponent(cur));
     if (!r.ok) throw new Error('server ' + r.status);
-    DATA = await r.json();
-    run();
-  } catch (e) {
-    document.getElementById('main').innerHTML = `<div class="band wrap"><p class="err">Could not load market data (${esc(e.message)}). Check your connection and press Refresh.</p></div>`;
-  }
+    D = await r.json(); run();
+  } catch (e) { document.getElementById('main').innerHTML = `<div class="band wrap"><p class="err">Could not load data for ${esc(cur)} (${esc(e.message)}). Check the symbol and press Refresh.</p></div>`; }
 }
 
 function run() {
-  const flags = store.get('flags', {});
-  const btcC = DATA.coins.BTC?.candles;
-  const btc = btcC ? stats(btcC) : null;
-  RES = {};
-  for (const sym of COINS) {
-    const d = DATA.coins[sym];
-    if (!d || !d.candles || d.candles.length < 210) continue;
-    RES[sym] = analyze(sym, d.candles, { btc, fng: DATA.fng, funding: d.funding?.rate ?? null, events: EVENTS, now: Date.now(), flags: { badNews: !!flags[sym] } },
-      { quoteVolume24h: d.ticker?.quoteVolume24h, note: NOTES[sym] });
-  }
-  const t = new Date(DATA.at);
-  document.getElementById('sub').textContent = `A strict checklist for Binance spot. Data from ${t.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} your time; daily candles close at 00:00 UTC.`;
-  renderCoins(); render();
-}
-
-function renderCoins() {
-  document.getElementById('coins').innerHTML = COINS.map((s) => {
-    const a = RES[s];
-    return `<button class="coin" role="tab" id="tab-${s}" aria-selected="${s === cur}" data-s="${s}"><b>${s}</b><small>${a ? fmt(a.price) + ' · ' + sgn(a.ch1) : 'no data'}</small>${a ? `<span class="pill v-${a.verdict}">${a.verdict}</span>` : ''}</button>`;
-  }).join('');
-}
-
-function render() {
-  const a = RES[cur], m = document.getElementById('main');
-  if (!a) { m.innerHTML = `<div class="band wrap"><p class="err">No data for ${esc(cur)} right now. ${esc((DATA.errors || []).join('; '))}</p></div>`; return; }
-  const buy = a.rules.filter((r) => r.side === 'buy'), sell = a.rules.filter((r) => r.side === 'sell');
-  const row = (r) => `<tr><td><div class="rname">${esc(r.name)}</div><div class="why">${esc(r.why)}</div></td><td class="hide-s why">${esc(r.reading)}</td>
-    <td><div class="sc">${r.score > 0 ? '+' : ''}${r.score}<span class="score"><i class="n" style="width:${r.score < 0 ? -r.score * 50 : 0}%"></i><i class="p${r.side === 'sell' ? ' s' : ''}" style="width:${r.score > 0 ? r.score * 50 : 0}%"></i></span></div></td></tr>`;
-  const lvl = (arr, kind) => arr.map((x) => `<tr><td>${kind}</td><td>${esc(x.why)}</td><td class="num">${fmt(x.p)}</td><td class="num">${sgn((x.p / a.price - 1) * 100)}</td></tr>`).join('');
-  const flags = store.get('flags', {});
   const pf = store.get('plan', { acct: 500, risk: 1 });
+  A = analyze(D, { events: EVENTS, now: Date.now(), flags: { badNews: !!store.get('flags', {})[cur] }, orderUsd: Math.max(100, pf.acct || 500) });
+  document.getElementById('sub').textContent = `${A.name} (${A.sym}/USDT). Data from ${new Date(D.at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} your time.`;
+  render(pf);
+}
+
+function render(pf) {
+  const a = A, m = document.getElementById('main'), t = tone(a.verdict), buy = a.verdict.includes('BUY');
+  const tfRow = (tf) => { const f = a.frames[tf]; if (!f) return `<tr><td><b>${tf}</b></td><td colspan="6" class="t0">not available</td></tr>`;
+    return `<tr><td><b>${tf}</b></td><td class="t${f.trend}">${TREND[f.trend]}</td><td class="num">${f.rsi.toFixed(0)}</td><td>${f.histPos ? 'Positive' : 'Negative'}, ${f.histUp ? 'rising' : 'falling'}</td><td>${f.aboveE50 ? 'Above' : 'Below'}</td><td>${f.aboveE200 == null ? 'n/a' : f.aboveE200 ? 'Above' : 'Below'}</td><td class="hide-s">${esc(f.st)}${f.div ? ', ' + f.div + ' divergence' : ''}</td></tr>`; };
+  const cats = a.cats.map((c) => `<details class="cat"><summary><b>${esc(c.name)}</b><span class="bar"><i style="width:${c.pts / c.max * 100}%"></i></span><span class="num">${+c.pts.toFixed(1)} / ${c.max}</span></summary>
+    <ul>${c.items.map((x) => `<li>${esc(x.label)}: ${+x.pts.toFixed(1)}/${x.max}. ${x.missing ? '<em>Not retrieved, scored 0.</em>' : esc(x.ev)}</li>`).join('')}</ul></details>`).join('');
   const ev = EVENTS.filter((e) => Date.parse(e.at) > Date.now() - 6 * 3600e3).slice(0, 4);
   m.innerHTML = `
-  <section class="band wrap" aria-labelledby="vh">
+  <section class="band wrap" style="padding-top:0">
     <div class="label">
-      <div class="verdict v-${a.verdict}">
-        <div><div class="note" style="color:inherit;opacity:.85">${esc(a.sym)} at ${fmt(a.price)} · 7d ${sgn(a.ch7)} · 30d ${sgn(a.ch30)}</div>
-        <div class="big" id="vh">${a.verdict}</div></div>
-        <div><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Buy checklist score</span><span>${a.buyScore}/100</span></div>
-        <div class="meter" style="color:inherit"><i style="width:${a.buyScore}%"></i></div></div>
-        <p class="reason">${esc(a.reason)}</p>
-        <ul class="do"><li><b>With new money</b>${esc(a.newMoney)}</li><li><b>If you already hold ${esc(a.sym)}</b>${esc(a.holder)}</li></ul>
+      <div class="verdict v-${t}">
+        <div><div class="note" style="color:inherit;opacity:.85">${esc(a.sym)} ${usd(a.price)} · 24h ${sgn(a.d?.ch1)} · 7d ${sgn(a.d?.ch7)} · 30d ${sgn(a.d?.ch30)}</div>
+        <div class="big${a.verdict.length > 10 ? ' long' : ''}">${esc(a.verdict)}</div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Analytical score · ${esc(a.band)}</span><span>${a.score}/100</span></div><div class="meter"><i style="width:${a.score}%"></i></div></div>
+        <div class="facts"><div><span>Confidence</span><b>${a.confidence}</b></div><div><span>Market</span><b>${a.condition}</b></div><div><span>Data</span><b>${a.quality === 'Partially verified' ? 'Partial' : a.quality}</b></div></div>
+        <p class="reason">${esc(a.explain)}</p>
+        <div class="hold"><b>If you already hold ${esc(a.sym)}: ${esc(a.holder)}</b>${esc(a.holderWhy)}</div>
       </div>
-      <div class="chartbox"><div class="key"><span style="--c:var(--ink)">Price (180 days)</span><span style="--c:#2f7cf6">50-day MA</span><span style="--c:#c77700">200-day MA</span><span style="--c:var(--buy)">Support</span><span style="--c:var(--sell)">Resistance</span></div>
-        <div class="fig"><svg id="chart" role="img" aria-label="${esc(a.sym)} price chart with moving averages and key levels"></svg></div>
-        <p class="note" style="margin:6px 0 0">RSI ${a.rsi.toFixed(0)} · Fear &amp; Greed ${a.fng ?? 'n/a'} · Funding ${a.funding == null ? 'n/a' : (a.funding * 100).toFixed(4) + '% / 8h'}</p></div>
+      <div class="chartbox"><div class="key"><span style="--c:#2f7cf6">EMA 50</span><span style="--c:#c77700">EMA 200</span><span style="--c:var(--buy)">Support${buy ? ' / targets' : ''}</span><span style="--c:var(--sell)">Resistance${buy ? ' / stop' : ''}</span><span style="--c:var(--mut)">Daily candles, 180 days</span></div>
+        <div class="fig"><svg id="chart" role="img" aria-label="${esc(a.sym)} daily chart with EMA 50, EMA 200 and key levels"></svg></div>
+        <p class="note" style="margin:6px 0 0">ATR ${usd(a.d?.atr)} · VWAP ${usd(a.d?.vwap)} · Fear &amp; Greed ${a.fng ?? 'n/a'} · Funding ${a.funding == null ? 'n/a' : (a.funding * 100).toFixed(4) + '%/8h'}${a.liq ? ` · Spread ${a.liq.spreadPct.toFixed(3)}%` : ''}</p></div>
     </div>
   </section>
+  <section class="band wrap" style="padding-top:0"><h2>Timeframes</h2><div class="scroll"><table><thead><tr><th>Chart</th><th>Trend</th><th class="num">RSI</th><th>MACD histogram</th><th>EMA 50</th><th>EMA 200</th><th class="hide-s">Structure</th></tr></thead>
+    <tbody>${['1w', '1d', '4h', '1h', '15m', '5m'].map(tfRow).join('')}</tbody></table></div>
+    ${a.conflicts.length ? `<p class="note">Conflicts: ${esc(a.conflicts.join('; '))}. Higher timeframes set the trend; lower ones only time the entry.</p>` : ''}</section>
   <section class="band wrap grid2" style="padding-top:0">
-    <div><h2>What would change the verdict</h2><ul class="change">${a.change.map((c) => `<li>${esc(c)}</li>`).join('') || '<li>Nothing pending.</li>'}</ul>
-      ${a.gates.length ? `<p class="note">Hard stops blocking a BUY: ${esc(a.gates.join('; '))}.</p>` : ''}</div>
-    <div><h2>Key levels</h2><table><thead><tr><th>Type</th><th>Why</th><th class="num">Price</th><th class="num">From now</th></tr></thead>
-      <tbody>${lvl(a.levels.resistance.slice().reverse(), 'Resistance')}<tr><td><b>Now</b></td><td></td><td class="num"><b>${fmt(a.price)}</b></td><td></td></tr>${lvl(a.levels.support, 'Support')}</tbody></table></div>
-  </section>
-  <section class="band wrap" style="padding-top:0">
-    <h2>Buy checklist</h2><table><thead><tr><th>Rule</th><th class="hide-s">Reading</th><th class="num">Score (−2 to +2)</th></tr></thead><tbody>${buy.map(row).join('')}</tbody></table>
-    <label class="check"><input type="checkbox" id="bad" ${flags[cur] ? 'checked' : ''}> I found bad news for ${esc(cur)} (hack, big unlock, delisting, broken project)</label>
-    <h2 style="margin-top:28px">Sell checklist (for holders)</h2><table><thead><tr><th>Rule</th><th class="hide-s">Reading</th><th class="num">Pressure (0 to 2)</th></tr></thead><tbody>${sell.map(row).join('')}</tbody></table>
+    <div><h2>Score breakdown</h2>${cats}<p class="note">Points are only awarded with evidence. Missing data scores zero.</p></div>
+    <div><h2>${buy ? 'Hard rules' : 'Why not a buy'}</h2>${a.gates.length ? `<ul class="list">${a.gates.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : '<p>Every hard rule passes.</p>'}
+      <h2 style="margin-top:22px">What could change this verdict</h2><ul class="list">${a.change.map((c) => `<li>${esc(c)}</li>`).join('') || '<li>Nothing pending.</li>'}</ul>
+      <label class="check"><input type="checkbox" id="bad" ${store.get('flags', {})[cur] ? 'checked' : ''}> I found bad news for ${esc(cur)} (hack, delisting, big unlock)</label></div>
   </section>
   <section class="band wrap grid2" style="padding-top:0">
-    <div class="panel"><h2>Your plan and position size</h2>
+    <div class="panel"><h2>Trade plan and position size</h2>
       <div class="inputs"><label class="f">Account (USDT)<input id="acct" type="number" inputmode="decimal" min="0" value="${esc(pf.acct)}"></label>
       <label class="f">Risk per trade (%)<input id="risk" type="number" inputmode="decimal" min="0.1" max="5" step="0.5" value="${esc(pf.risk)}"></label>
-      <label class="f">My entry price (if holding)<input id="mine" type="number" inputmode="decimal" min="0" value="${esc(store.get('entry:' + cur, ''))}"></label></div>
+      <label class="f">My entry (if holding)<input id="mine" type="number" inputmode="decimal" min="0" value="${esc(store.get('entry:' + cur, ''))}"></label></div>
       <div id="planout"></div></div>
-    <div><h2>Upcoming market-moving events</h2><table><tbody>${ev.map((e) => `<tr><td>${esc(e.name)}</td><td class="num">${new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table>
-      <p class="note">Times in your timezone. The checklist says: don't open new buys in the 48 hours before these.</p>
-      ${DATA.aiEnabled ? `<h2 style="margin-top:24px">Second opinion</h2><button class="btn" id="ask">Ask Claude to explain this verdict</button><div class="ai" id="ai"></div>` : ''}
-    </div>
-  </section>`;
+    <div><h2>Key levels</h2><table><thead><tr><th>Level</th><th>Why</th><th class="num">Price</th><th class="num">From now</th></tr></thead><tbody>
+      ${a.levels.resistance.slice().reverse().map((x) => `<tr><td class="t-1">Resistance</td><td>${esc(x.why)}</td><td class="num">${usd(x.p)}</td><td class="num">${sgn((x.p / a.price - 1) * 100)}</td></tr>`).join('')}
+      <tr><td><b>Now</b></td><td></td><td class="num"><b>${usd(a.price)}</b></td><td></td></tr>
+      ${a.levels.support.map((x) => `<tr><td class="t1">Support</td><td>${esc(x.why)}</td><td class="num">${usd(x.p)}</td><td class="num">${sgn((x.p / a.price - 1) * 100)}</td></tr>`).join('')}</tbody></table>
+      <h2 style="margin-top:22px">Upcoming events</h2><table><tbody>${ev.map((e) => `<tr><td>${esc(e.name)}</td><td class="num">${new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table></div>
+  </section>
+  <section class="band wrap" style="padding-top:0"><h2>Full report</h2>
+    <div class="row"><button class="btn ghost" id="copy">Copy report</button>${D.aiEnabled ? '<button class="btn" id="ask">Claude analysis with news check</button>' : '<span class="note">Add ANTHROPIC_API_KEY in Vercel to turn on the Claude analyst.</span>'}<span class="note" id="msg" role="status"></span></div>
+    <pre id="ai" hidden></pre><pre id="rep">${esc(report(a))}</pre>
+    ${D.errors?.length ? `<p class="note">Fetch problems: ${esc(D.errors.join('; '))}</p>` : ''}</section>`;
   const svg = document.getElementById('chart');
-  new ResizeObserver(() => drawChart(svg, a)).observe(svg);
+  new ResizeObserver(() => drawChart(svg)).observe(svg);
   document.getElementById('bad').onchange = (e) => { const f = store.get('flags', {}); f[cur] = e.target.checked; store.set('flags', f); run(); };
-  for (const id of ['acct', 'risk', 'mine']) document.getElementById(id).oninput = () => { const v = (i) => document.getElementById(i).value; store.set('plan', { acct: +v('acct'), risk: +v('risk') }); store.set('entry:' + cur, v('mine')); planOut(a); };
+  for (const id of ['acct', 'risk', 'mine']) document.getElementById(id).oninput = () => { const v = (i) => document.getElementById(i).value; store.set('plan', { acct: +v('acct'), risk: +v('risk') }); store.set('entry:' + cur, v('mine')); planOut(); };
+  document.getElementById('copy').onclick = async () => { const ai = document.getElementById('ai'); const txt = (ai.hidden ? '' : ai.textContent + '\n\n---\n') + report(a);
+    try { await navigator.clipboard.writeText(txt); say('Copied.'); } catch { say('Copy blocked by the browser: select the text instead.'); } };
   const ask = document.getElementById('ask');
   if (ask) ask.onclick = async () => {
-    const out = document.getElementById('ai'); ask.disabled = true; out.textContent = 'Claude is reading the checklist…';
-    try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...a, chart: undefined, ma50s: undefined, ma200s: undefined }) });
-      const j = await r.json(); out.textContent = j.text || j.error; } catch (e) { out.textContent = 'Could not reach Claude: ' + e.message; }
+    const out = document.getElementById('ai'); ask.disabled = true; say('Claude is checking the data and the news. This can take up to a minute…');
+    try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) });
+      const j = await r.json(); out.hidden = false; out.textContent = j.text || j.error; say(j.text ? 'Claude analysis above; engine report below.' : ''); }
+    catch (e) { say('Could not reach Claude: ' + e.message); }
     ask.disabled = false;
   };
-  planOut(a);
+  planOut();
 }
+const say = (t) => { document.getElementById('msg').textContent = t; };
 
-function planOut(a) {
-  const p = a.plan, acct = +document.getElementById('acct').value || 0, riskPct = +document.getElementById('risk').value || 1;
-  const mine = +document.getElementById('mine').value || 0;
-  const riskUsd = acct * riskPct / 100, perUnit = p.entry - p.stop;
-  const size = perUnit > 0 ? Math.min(riskUsd / perUnit * p.entry, acct) : 0;
-  const parts = [0.4, 0.3, 0.3].map((w, i) => ({ w, at: i === 0 ? p.entry : i === 1 ? p.entry - (p.entry - p.stop) * 0.33 : p.entry - (p.entry - p.stop) * 0.6 }));
+function planOut() {
+  const a = A, p = a.plan, acct = +document.getElementById('acct').value || 0, riskPct = +document.getElementById('risk').value || 1, mine = +document.getElementById('mine').value || 0;
+  const riskUsd = acct * riskPct / 100, per = (p.entry - p.stop) / p.entry + p.costPct / 100;
+  const size = per > 0 ? Math.min(riskUsd / per, acct) : 0, buy = a.verdict.includes('BUY');
   let hold = '';
   if (mine > 0) {
     const g = (a.price / mine - 1) * 100;
-    const stage = g <= -((p.entry - p.stop) / p.entry * 100) ? 'Your loss is past a normal stop distance. The rule: stop-loss hit means exit, no hoping.'
-      : g >= 50 ? 'Past +50%: second take-profit reached. Sell another third, trail a stop under the rest.'
-      : g >= 25 ? 'Past +25%: sell your first third and keep the stop at breakeven or higher.'
-      : g >= 20 ? 'Past +20%: move your stop to breakeven (your entry price) now.'
-      : 'Keep your stop in place; no take-profit level reached yet.';
-    hold = `<p style="margin-top:14px"><b>Your position: ${sgn(g)}</b> from ${fmt(mine)}. ${esc(stage)}<br><span class="note">Stops at: breakeven ${fmt(mine)} after +20%; take profit at ${fmt(mine * 1.25)} (+25%) and ${fmt(mine * 1.5)} (+50%).</span></p>`;
+    const stage = g >= 50 ? 'Past +50%: second target zone. Sell another part and trail a stop under the rest.' : g >= 25 ? 'Past +25%: take a first partial profit; stop at breakeven or higher.' : g >= 20 ? 'Past +20%: move your stop to breakeven now.' : g <= -10 ? 'Down more than 10%. If your stop is hit, exit: no averaging down into a falling trend.' : 'No profit-taking level reached; keep your stop in place.';
+    hold = `<p><b>Your position ${sgn(g)}</b> from ${usd(mine)}. ${esc(stage)} Engine holder view: <b>${esc(a.holder)}</b>.</p>`;
   }
-  document.getElementById('planout').innerHTML = `
-    <table><tbody>
-    <tr><td>${a.verdict === 'BUY' ? 'Entry' : 'Entry only if verdict turns BUY, near'}</td><td class="num">${fmt(p.entry)}</td></tr>
-    <tr><td>Stop-loss (set before you buy)</td><td class="num">${fmt(p.stop)} (−${p.riskPct.toFixed(1)}%)</td></tr>
-    <tr><td>First target</td><td class="num">${fmt(p.t1)}</td></tr>
-    <tr><td>Reward : risk</td><td class="num" style="color:${p.rr >= 2 ? 'var(--buy)' : 'var(--sell)'}">${p.rr.toFixed(1)} : 1 ${p.rr >= 2 ? '' : '(below 2:1)'}</td></tr>
-    <tr><td>Max position for ${riskPct}% risk</td><td class="num"><b>${size.toFixed(0)} USDT</b></td></tr>
-    ${parts.map((x, i) => `<tr><td>Part ${i + 1} (${x.w * 100}%) buy at</td><td class="num">${(size * x.w).toFixed(0)} USDT @ ${fmt(x.at)}</td></tr>`).join('')}
-    </tbody></table>
-    <p class="note">If the stop is hit you lose about ${riskUsd.toFixed(0)} USDT (${riskPct}% of ${acct} USDT), plus fees and slippage. Take profit in stages: a third at +25%, a third at +50%, trail the rest; move the stop to breakeven after +20%.</p>${hold}`;
+  document.getElementById('planout').innerHTML = `<table><tbody>
+    <tr><td>Entry zone</td><td class="num">${buy ? `${usd(p.entryLo)} – ${usd(p.entry)}` : 'Not recommended now'}</td></tr>
+    <tr><td>${buy ? 'Stop-loss' : 'Invalidation level (reference)'}</td><td class="num">${usd(p.stop)} (${p.downPct.toFixed(1)}%)</td></tr>
+    ${p.tps.map((x, i) => `<tr><td>TP${i + 1} <span class="note">${esc(x.why)}</span></td><td class="num">${usd(x.p)} (+${x.upPct.toFixed(1)}%, R:R ${x.rr.toFixed(1)})</td></tr>`).join('')}
+    <tr><td>Net reward:risk to TP1</td><td class="num ${p.rr >= 2 ? 't1' : 't-1'}">${p.rr.toFixed(2)} : 1</td></tr>
+    <tr><td>Fees + slippage (round trip)</td><td class="num">${p.costPct.toFixed(2)}%</td></tr>
+    <tr><td>${buy ? 'Position' : 'Illustrative position'} for ${riskPct}% risk</td><td class="num"><b>${size.toFixed(0)} USDT</b></td></tr>
+    ${[0.4, 0.3, 0.3].map((w, i) => `<tr><td>Part ${i + 1} (${w * 100}%)</td><td class="num">${(size * w).toFixed(0)} USDT @ ${usd(p.entry - (p.entry - p.entryLo) * i / 2)}</td></tr>`).join('')}
+    </tbody></table><p class="note">If the stop is hit you lose about ${riskUsd.toFixed(0)} USDT (${riskPct}% of ${acct}). No leverage assumed.</p>${hold}`;
 }
 
-function drawChart(s, a) {
-  const W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
-  const pad = { l: 8, r: W < 520 ? 58 : 74, t: 10, b: 22 };
-  const d = a.chart, n = d.length;
-  const lv = [...a.levels.support.map((x) => ({ ...x, k: 's' })), ...a.levels.resistance.map((x) => ({ ...x, k: 'r' }))];
-  const vals = d.flatMap((x) => [x[2], x[3]]).concat(a.ma50s.filter(Boolean), a.ma200s.filter(Boolean));
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  const span = hi - lo; lo -= span * 0.04; hi += span * 0.04;
+function drawChart(s) {
+  const W = s.clientWidth, H = s.clientHeight; if (!W || !H || !D.tf?.['1d']) return;
+  const a = A, all = D.tf['1d'], d = all.slice(-180), n = d.length, off = all.length - n;
+  const ema = (k) => { const c = all.map((x) => x[4]), out = []; let e = null; const al = 2 / (k + 1); c.forEach((v, i) => { if (i === k - 1) e = c.slice(0, k).reduce((x, y) => x + y) / k; else if (i >= k) e = v * al + e * (1 - al); out.push(i >= k - 1 ? e : null); }); return out.slice(off); };
+  const e50 = ema(50), e200 = ema(200), buy = a.verdict.includes('BUY');
+  const lines = [...a.levels.support.map((x) => ({ ...x, c: 'var(--buy)' })), ...a.levels.resistance.map((x) => ({ ...x, c: 'var(--sell)' }))];
+  if (buy) { lines.push({ p: a.plan.stop, why: 'stop', c: 'var(--sell)' }); a.plan.tps.forEach((t, i) => lines.push({ p: t.p, why: 'TP' + (i + 1), c: 'var(--buy)' })); }
+  const vals = d.flatMap((x) => [x[2], x[3]]).concat(e50.filter(Boolean), e200.filter(Boolean));
+  let lo = Math.min(...vals), hi = Math.max(...vals); const sp = hi - lo; lo -= sp * 0.04; hi += sp * 0.04;
+  const pad = { l: 8, r: W < 520 ? 60 : 78, t: 10, b: 22 };
   const X = (i) => pad.l + (i / (n - 1)) * (W - pad.l - pad.r), Y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
-  const line = (arr) => arr.map((v, i) => v == null ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean).join(' ');
+  const poly = (arr, c) => `<polyline points="${arr.map((v, i) => v == null ? '' : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`;
   const bw = Math.max(1, (W - pad.l - pad.r) / n * 0.7);
-  let g = '';
-  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`; }
-  const candles = d.map((x, i) => { const up = x[4] >= x[1], c = up ? 'var(--buy)' : 'var(--sell)';
-    return `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x[2])}" y2="${Y(x[3])}" stroke="${c}" stroke-width="1"/><rect x="${X(i) - bw / 2}" y="${Y(Math.max(x[1], x[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(x[1]) - Y(x[4])))}" fill="${c}"/>`; }).join('');
-  const used = [];
-  const levels = lv.filter((x) => x.p > lo && x.p < hi).map((x) => {
-    let y = Y(x.p); const yp0 = Y(a.price); const hit = (v) => Math.abs(v - yp0) < 18 || used.some((u) => Math.abs(u - v) < 14) || v > H - pad.b - 2; let dir = 1, k = 0; while (hit(y) && k++ < 12) { y += 14 * dir; if (y > H - pad.b - 2) { dir = -1; y = Y(x.p) - 14; } } used.push(y);
-    const c = x.k === 's' ? 'var(--buy)' : 'var(--sell)';
-    return `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(x.p)}" y2="${Y(x.p)}" stroke="${c}" stroke-dasharray="5 4"/><text x="${W - pad.r + 4}" y="${y + 4}" font-size="12" fill="${c}">${esc(fmt(x.p))}</text>`; }).join('');
+  let g = ''; for (let k = 0; k <= 4; k++) { const y = Y(lo + (hi - lo) * k / 4); g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`; }
+  const cs = d.map((x, i) => { const c = x[4] >= x[1] ? 'var(--buy)' : 'var(--sell)'; return `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x[2])}" y2="${Y(x[3])}" stroke="${c}"/><rect x="${X(i) - bw / 2}" y="${Y(Math.max(x[1], x[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(x[1]) - Y(x[4])))}" fill="${c}"/>`; }).join('');
+  const yp = Y(a.price), used = [yp];
+  const lv = lines.filter((x) => x.p > lo && x.p < hi).map((x) => { let y = Y(x.p), k = 0, dir = 1; const hit = (v) => used.some((u) => Math.abs(u - v) < 15) || v > H - pad.b - 2 || v < pad.t + 6; while (hit(y) && k++ < 14) { y += 15 * dir; if (y > H - pad.b - 2) { dir = -1; y = Y(x.p) - 15; } } used.push(y);
+    return `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(x.p)}" y2="${Y(x.p)}" stroke="${x.c}" stroke-dasharray="5 4"/><text x="${W - pad.r + 4}" y="${y + 4}" font-size="12" fill="${x.c}">${esc(/^(stop|TP)/.test(x.why) ? x.why : usd(x.p))}</text>`; }).join('');
   const months = W < 520 ? '' : d.map((x, i) => { const t = new Date(x[0]); return t.getUTCDate() === 1 ? `<text x="${X(i)}" y="${H - 6}" font-size="12" fill="var(--mut)" text-anchor="middle">${t.toLocaleString('en', { month: 'short', timeZone: 'UTC' })}</text>` : ''; }).join('');
-  const yp = Y(a.price);
-  s.innerHTML = g + candles + `<polyline points="${line(a.ma200s)}" fill="none" stroke="#c77700" stroke-width="2"/><polyline points="${line(a.ma50s)}" fill="none" stroke="#2f7cf6" stroke-width="2"/>` + levels + months +
-    `<rect x="${W - pad.r + 1}" y="${yp - 10}" width="${pad.r - 2}" height="20" rx="3" fill="var(--ink)"/><text x="${W - pad.r + 5}" y="${yp + 4}" font-size="12" font-weight="700" fill="var(--bg)">${esc(fmt(a.price))}</text>`;
+  s.innerHTML = g + cs + poly(e200, '#c77700') + poly(e50, '#2f7cf6') + lv + months + `<rect x="${W - pad.r + 1}" y="${yp - 10}" width="${pad.r - 2}" height="20" rx="3" fill="var(--ink)"/><text x="${W - pad.r + 5}" y="${yp + 4}" font-size="12" font-weight="700" fill="var(--bg)">${esc(usd(a.price))}</text>`;
 }
 
-document.getElementById('coins').onclick = (e) => { const b = e.target.closest('.coin'); if (!b) return; cur = b.dataset.s; store.set('coin', cur.toLowerCase()); history.replaceState(null, '', '#' + cur.toLowerCase()); renderCoins(); render(); };
-addEventListener('hashchange', () => { const h = location.hash.slice(1).toUpperCase(); if (COINS.includes(h) && h !== cur) { cur = h; renderCoins(); render(); } });
-document.getElementById('refresh').onclick = load;
+document.getElementById('pick').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) load(b.dataset.s); });
+document.getElementById('any').onsubmit = (e) => { e.preventDefault(); const v = document.getElementById('sym').value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/USDT$/, ''); if (v) load(v); };
+document.getElementById('refresh').onclick = () => load();
+addEventListener('hashchange', () => { const h = location.hash.slice(1).toUpperCase(); if (h && h !== cur) load(h); });
 load();
-setInterval(load, 10 * 60e3);
+setInterval(() => load(), 5 * 60e3);
 }
 </script>
 </body>

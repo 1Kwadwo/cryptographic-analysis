@@ -1,38 +1,38 @@
 // Fetches raw market data server-side (no keys needed) so the browser avoids CORS and geo blocks.
+// GET /api/data?sym=ETH  -> candles on 6 timeframes, order book, ticker, funding, Fear & Greed,
+// global market (BTC dominance, total cap), coin fundamentals (CoinGecko), and BTC context.
 
-const COINS = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP'];
+const TFS = { '5m': 300, '15m': 300, '1h': 300, '4h': 300, '1d': 400, '1w': 300 };
+const GECKO = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', XRP: 'ripple', DOGE: 'dogecoin', ADA: 'cardano', TRX: 'tron', LINK: 'chainlink', AVAX: 'avalanche-2', TON: 'the-open-network', DOT: 'polkadot', LTC: 'litecoin', SUI: 'sui', PEPE: 'pepe', SHIB: 'shiba-inu' };
 const KRAKEN = { BTC: 'XBTUSD', ETH: 'ETHUSD', SOL: 'SOLUSD', XRP: 'XRPUSD' };
+const SPOT = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com'];
 
 async function j(url, ms = 9000) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'market-verdict/1.0' } });
-    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    const headers = { 'user-agent': 'market-verdict/2.0', accept: 'application/json' };
+    if (url.includes('coingecko.com') && process.env.COINGECKO_API_KEY) headers['x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
+    const r = await fetch(url, { signal: ctl.signal, headers });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.json();
   } finally { clearTimeout(t); }
 }
-
-async function candles(sym) {
-  for (const host of ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com']) {
-    try {
-      const k = await j(`${host}/api/v3/klines?symbol=${sym}USDT&interval=1d&limit=400`);
-      return { src: 'Binance spot ' + sym + '/USDT', rows: k.map((x) => ({ t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5], qv: +x[7] })) };
-    } catch (e) { /* try next */ }
-  }
-  if (KRAKEN[sym]) {
-    const k = await j(`https://api.kraken.com/0/public/OHLC?pair=${KRAKEN[sym]}&interval=1440`);
-    const rows = Object.values(k.result).find(Array.isArray);
-    return { src: 'Kraken ' + sym + '/USD', rows: rows.map((x) => ({ t: x[0] * 1000, o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[6], qv: +x[6] * +x[5] })) };
-  }
-  throw new Error('no candle source for ' + sym);
+async function spot(path) {
+  let err;
+  for (const h of SPOT) { try { return await j(h + path); } catch (e) { err = e; } }
+  throw err;
 }
+const rows = (k) => k.map((x) => [x[0], +x[1], +x[2], +x[3], +x[4], +x[5], +x[7]]);
 
-async function ticker(sym) {
-  for (const host of ['https://data-api.binance.vision', 'https://api.binance.com']) {
-    try { const t = await j(`${host}/api/v3/ticker/24hr?symbol=${sym}USDT`); return { quoteVolume24h: +t.quoteVolume, last: +t.lastPrice }; } catch (e) {}
+async function candles(sym, tf, limit) {
+  try { return { src: 'Binance spot', rows: rows(await spot(`/api/v3/klines?symbol=${sym}USDT&interval=${tf}&limit=${limit}`)) }; }
+  catch (e) {
+    if (tf !== '1d' || !KRAKEN[sym]) throw e;
+    const k = await j(`https://api.kraken.com/0/public/OHLC?pair=${KRAKEN[sym]}&interval=1440`);
+    const r = Object.values(k.result).find(Array.isArray);
+    return { src: 'Kraken (fallback)', rows: r.map((x) => [x[0] * 1000, +x[1], +x[2], +x[3], +x[4], +x[6], +x[6] * +x[5]]) };
   }
-  return null;
 }
 
 async function funding(sym) {
@@ -42,18 +42,54 @@ async function funding(sym) {
   return null;
 }
 
+async function gecko(sym) {
+  let id = GECKO[sym];
+  if (!id) {
+    const s = await j(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`);
+    const hit = (s.coins || []).filter((c) => c.symbol?.toUpperCase() === sym).sort((a, b) => (a.market_cap_rank ?? 1e9) - (b.market_cap_rank ?? 1e9))[0];
+    if (!hit) return null;
+    id = hit.id;
+  }
+  const c = await j(`https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=true&sparkline=false`);
+  const m = c.market_data || {};
+  return {
+    id, name: c.name, rank: c.market_cap_rank ?? null, categories: (c.categories || []).filter(Boolean).slice(0, 6),
+    price: m.current_price?.usd ?? null, marketCap: m.market_cap?.usd ?? null, fdv: m.fully_diluted_valuation?.usd ?? null,
+    circulating: m.circulating_supply ?? null, total: m.total_supply ?? null, max: m.max_supply ?? null,
+    commits4w: c.developer_data?.commit_count_4_weeks ?? null, genesis: c.genesis_date ?? null,
+    platforms: Object.keys(c.platforms || {}).filter(Boolean).slice(0, 4), hashing: c.hashing_algorithm ?? null,
+  };
+}
+
+async function global() {
+  const g = (await j('https://api.coingecko.com/api/v3/global')).data;
+  return { btcDominance: g.market_cap_percentage?.btc ?? null, totalCap: g.total_market_cap?.usd ?? null, capChange24h: g.market_cap_change_percentage_24h_usd ?? null };
+}
+
+const safe = (p, errors, label) => p.catch((e) => { errors.push(`${label}: ${e.message}`); return null; });
+
 export default async function handler(req, res) {
-  const out = { at: Date.now(), coins: {}, errors: [], aiEnabled: !!process.env.ANTHROPIC_API_KEY };
-  const [fng] = await Promise.all([
-    j('https://api.alternative.me/fng/?limit=30').then((d) => d.data.map((x) => ({ value: +x.value, label: x.value_classification, ts: +x.timestamp * 1000 }))).catch((e) => { out.errors.push('Fear & Greed: ' + e.message); return null; }),
-    ...COINS.map(async (sym) => {
-      try {
-        const [c, t, f] = await Promise.all([candles(sym), ticker(sym), funding(sym)]);
-        out.coins[sym] = { candles: c.rows, src: c.src, ticker: t, funding: f };
-      } catch (e) { out.errors.push(sym + ': ' + e.message); }
-    }),
+  const url = new URL(req.url || '/', 'http://x');
+  const sym = (url.searchParams.get('sym') || 'BTC').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+  const errors = [];
+  const out = { at: Date.now(), sym, aiEnabled: !!process.env.ANTHROPIC_API_KEY, errors, tf: {}, src: {} };
+  const tfJobs = Object.entries(TFS).map(([tf, n]) => safe(candles(sym, tf, n), errors, `${sym} ${tf} candles`).then((r) => { if (r) { out.tf[tf] = r.rows; out.src[tf] = r.src; } }));
+  const btcJobs = sym === 'BTC' ? [] : ['1d', '1w'].map((tf) => safe(candles('BTC', tf, TFS[tf]), errors, `BTC ${tf} candles`).then((r) => { if (r) (out.btc ||= {})[tf] = r.rows; }));
+  const [ticker, book, fund, fng, glob, coin] = await Promise.all([
+    safe(spot(`/api/v3/ticker/24hr?symbol=${sym}USDT`), errors, 'ticker'),
+    safe(spot(`/api/v3/depth?symbol=${sym}USDT&limit=500`), errors, 'order book'),
+    funding(sym),
+    safe(j('https://api.alternative.me/fng/?limit=30'), errors, 'Fear & Greed'),
+    safe(global(), errors, 'global market (CoinGecko)'),
+    safe(gecko(sym), errors, 'fundamentals (CoinGecko)'),
+    ...tfJobs, ...btcJobs,
   ]);
-  out.fng = fng;
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+  if (ticker) out.ticker = { last: +ticker.lastPrice, quoteVolume24h: +ticker.quoteVolume, change24h: +ticker.priceChangePercent, closeTime: ticker.closeTime };
+  if (book) out.book = { bids: book.bids.map((x) => [+x[0], +x[1]]), asks: book.asks.map((x) => [+x[0], +x[1]]) };
+  out.funding = fund;
+  out.fng = fng?.data?.map((x) => ({ value: +x.value, label: x.value_classification, ts: +x.timestamp * 1000 })) ?? null;
+  out.global = glob;
+  out.coin = coin;
+  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
   res.status(200).json(out);
 }
