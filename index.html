@@ -59,6 +59,7 @@ pre{white-space:pre-wrap;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;
 @media(max-width:900px){.label{grid-template-columns:1fr}.chartbox{border-left:0;border-top:2px solid var(--ink)}.grid2{grid-template-columns:1fr}}
 @media(max-width:600px){.inputs,.facts{grid-template-columns:1fr 1fr}.cat summary{grid-template-columns:minmax(0,1fr) 70px 56px}table{font-size:14px}.hide-s{display:none}}
 @media(prefers-reduced-motion:no-preference){.meter i,.bar i{transition:width .6s ease}}
+td a{color:inherit;text-underline-offset:3px}td a:hover{color:var(--buy)}
 </style>
 </head>
 <body>
@@ -74,7 +75,7 @@ pre{white-space:pre-wrap;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;
 <main id="main"><div class="band wrap note">Fetching six timeframes, the order book, funding, sentiment and fundamentals…</div></main>
 <footer class="band"><div class="wrap note">
   <p><b>Education, not financial advice.</b> The score is an analytical assessment, not a probability of profit. Data can be late or wrong; the engine says so when it can tell. Never risk money you need, never trade with borrowed money, and set your stop-loss before you buy.</p>
-  <p>Data: Binance spot (candles, order book, 24h volume), Binance/OKX/Bybit funding, CoinGecko (cross-check price, supply, rank, developer activity, global market), alternative.me Fear &amp; Greed, bls.gov and federalreserve.gov calendars. On-chain and social data are not connected and score zero.</p>
+  <p>Data: Binance spot (candles, order book, 24h volume), Binance/OKX/Bybit funding, CoinGecko (cross-check price, supply, rank, developer activity, global market), alternative.me Fear &amp; Greed, news headlines from CoinDesk, Cointelegraph, Decrypt, The Block and CryptoSlate (keyword-tagged, no AI), bls.gov and federalreserve.gov calendars. No AI and no API keys. On-chain and social data are not connected and score zero.</p>
 </div></footer>
 <script type="module">
 import { analyze, report, usd, TREND } from '/lib/engine.js';
@@ -148,26 +149,26 @@ function render(pf) {
       ${a.levels.support.map((x) => `<tr><td class="t1">Support</td><td>${esc(x.why)}</td><td class="num">${usd(x.p)}</td><td class="num">${sgn((x.p / a.price - 1) * 100)}</td></tr>`).join('')}</tbody></table>
       <h2 style="margin-top:22px">Upcoming events</h2><table><tbody>${ev.map((e) => `<tr><td>${esc(e.name)}</td><td class="num">${new Date(e.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('')}</tbody></table></div>
   </section>
+  <section class="band wrap" style="padding-top:0"><h2>Market research: news scan</h2>
+    ${!a.news ? '<p class="note">No news feed could be reached, so the news check scored zero. Check the coin\'s X account and Binance announcements yourself.</p>'
+      : !a.news.items.length ? `<p class="note">No ${esc(a.sym)} headlines in the last 7 days across ${a.news.feedsOk} of ${a.news.feedsTotal} news feeds.</p>`
+      : `<p class="note">${a.news.items.length} headlines from ${a.news.feedsOk} of ${a.news.feedsTotal} feeds in the last 7 days, tagged by keyword rules. Open anything marked negative or unlock before you buy.</p>
+    <table><thead><tr><th>Tag</th><th>Headline</th><th class="hide-s">Source</th><th class="num">When</th></tr></thead><tbody>
+    ${a.news.items.map((x) => `<tr><td class="${x.tag === 'positive' ? 't1' : x.tag === 'neutral' ? 't0' : 't-1'}">${esc(x.tag)}</td><td><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></td><td class="hide-s">${esc(x.src)}</td><td class="num">${ago(x.ts)}</td></tr>`).join('')}</tbody></table>`}
+  </section>
   <section class="band wrap" style="padding-top:0"><h2>Full report</h2>
-    <div class="row"><button class="btn ghost" id="copy">Copy report</button>${D.aiEnabled ? '<button class="btn" id="ask">Claude analysis with news check</button>' : '<span class="note">Add ANTHROPIC_API_KEY in Vercel to turn on the Claude analyst.</span>'}<span class="note" id="msg" role="status"></span></div>
-    <pre id="ai" hidden></pre><pre id="rep">${esc(report(a))}</pre>
+    <div class="row"><button class="btn ghost" id="copy">Copy report</button><span class="note" id="msg" role="status"></span></div>
+    <pre id="rep">${esc(report(a))}</pre>
     ${D.errors?.length ? `<p class="note">Fetch problems: ${esc(D.errors.join('; '))}</p>` : ''}</section>`;
   const svg = document.getElementById('chart');
   new ResizeObserver(() => drawChart(svg)).observe(svg);
   document.getElementById('bad').onchange = (e) => { const f = store.get('flags', {}); f[cur] = e.target.checked; store.set('flags', f); run(); };
   for (const id of ['acct', 'risk', 'mine']) document.getElementById(id).oninput = () => { const v = (i) => document.getElementById(i).value; store.set('plan', { acct: +v('acct'), risk: +v('risk') }); store.set('entry:' + cur, v('mine')); planOut(); };
-  document.getElementById('copy').onclick = async () => { const ai = document.getElementById('ai'); const txt = (ai.hidden ? '' : ai.textContent + '\n\n---\n') + report(a);
-    try { await navigator.clipboard.writeText(txt); say('Copied.'); } catch { say('Copy blocked by the browser: select the text instead.'); } };
-  const ask = document.getElementById('ask');
-  if (ask) ask.onclick = async () => {
-    const out = document.getElementById('ai'); ask.disabled = true; say('Claude is checking the data and the news. This can take up to a minute…');
-    try { const r = await fetch('/api/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) });
-      const j = await r.json(); out.hidden = false; out.textContent = j.text || j.error; say(j.text ? 'Claude analysis above; engine report below.' : ''); }
-    catch (e) { say('Could not reach Claude: ' + e.message); }
-    ask.disabled = false;
-  };
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(report(a)); say('Copied.'); } catch { say('Copy blocked by the browser: select the text instead.'); } };
   planOut();
 }
+const ago = (ts) => { const h = (Date.now() - ts) / 3600e3; return h < 1 ? 'just now' : h < 48 ? Math.round(h) + 'h ago' : Math.round(h / 24) + 'd ago'; };
 const say = (t) => { document.getElementById('msg').textContent = t; };
 
 function planOut() {

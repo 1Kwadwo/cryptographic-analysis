@@ -61,6 +61,44 @@ async function gecko(sym) {
   };
 }
 
+// ---- news scan: public RSS feeds, no keys, no AI ----
+const FEEDS = [
+  ['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'],
+  ['Cointelegraph', 'https://cointelegraph.com/rss'],
+  ['Decrypt', 'https://decrypt.co/feed'],
+  ['The Block', 'https://www.theblock.co/rss.xml'],
+  ['CryptoSlate', 'https://cryptoslate.com/feed/'],
+];
+const NAMES = { BTC: ['Bitcoin', 'BTC'], ETH: ['Ethereum', 'ETH', 'Ether'], SOL: ['Solana', 'SOL'], BNB: ['BNB', 'Binance Coin', 'BNB Chain'], XRP: ['XRP', 'Ripple'] };
+const strip = (x) => (x || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&apos;|&#8217;/g, "'").replace(/&quot;|&#8220;|&#8221;/g, '"').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+async function feed(name, url) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'Mozilla/5.0 (compatible; market-intelligence/2.0)', accept: 'application/rss+xml, application/xml, text/xml' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const xml = await r.text();
+    return [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)].map((m) => {
+      const g = (tag) => strip((m[0].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\/${tag}>`)) || [])[1]);
+      return { src: name, title: g('title'), link: g('link'), ts: Date.parse(g('pubDate')) || null, text: g('description').slice(0, 400) };
+    });
+  } finally { clearTimeout(t); }
+}
+async function news(sym, coinName) {
+  const esc = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const words = [...new Set([...(NAMES[sym] || []), ...(coinName ? [coinName] : [])])].filter((x) => x.length >= 4);
+  const tickers = [...new Set([sym, ...(NAMES[sym] || []).filter((x) => x.length < 4)])];
+  const reName = words.length ? new RegExp(`(^|[^A-Za-z0-9])(${words.map(esc).join('|')})(?![A-Za-z0-9])`, 'i') : null;
+  const reTick = new RegExp(`(^|[^A-Za-z0-9])\\$?(${tickers.map(esc).join('|')})(?![A-Za-z0-9])`);
+  const re = { test: (t) => (reName && reName.test(t)) || reTick.test(t) };
+  const results = await Promise.allSettled(FEEDS.map(([n, u]) => feed(n, u)));
+  const ok = results.filter((r) => r.status === 'fulfilled').length;
+  const items = results.flatMap((r) => r.status === 'fulfilled' ? r.value : [])
+    .filter((x) => x.title && x.ts && Date.now() - x.ts < 7 * 864e5 && re.test(x.title + ' ' + x.text))
+    .sort((a, b) => b.ts - a.ts);
+  const seen = new Set();
+  return { feedsOk: ok, feedsTotal: FEEDS.length, items: items.filter((x) => { const k = x.title.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 20) };
+}
+
 async function global() {
   const g = (await j('https://api.coingecko.com/api/v3/global')).data;
   return { btcDominance: g.market_cap_percentage?.btc ?? null, totalCap: g.total_market_cap?.usd ?? null, capChange24h: g.market_cap_change_percentage_24h_usd ?? null };
@@ -72,7 +110,7 @@ export default async function handler(req, res) {
   const url = new URL(req.url || '/', 'http://x');
   const sym = (url.searchParams.get('sym') || 'BTC').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
   const errors = [];
-  const out = { at: Date.now(), sym, aiEnabled: !!process.env.ANTHROPIC_API_KEY, errors, tf: {}, src: {} };
+  const out = { at: Date.now(), sym, errors, tf: {}, src: {} };
   const tfJobs = Object.entries(TFS).map(([tf, n]) => safe(candles(sym, tf, n), errors, `${sym} ${tf} candles`).then((r) => { if (r) { out.tf[tf] = r.rows; out.src[tf] = r.src; } }));
   const btcJobs = sym === 'BTC' ? [] : ['1d', '1w'].map((tf) => safe(candles('BTC', tf, TFS[tf]), errors, `BTC ${tf} candles`).then((r) => { if (r) (out.btc ||= {})[tf] = r.rows; }));
   const [ticker, book, fund, fng, glob, coin] = await Promise.all([
@@ -90,6 +128,8 @@ export default async function handler(req, res) {
   out.fng = fng?.data?.map((x) => ({ value: +x.value, label: x.value_classification, ts: +x.timestamp * 1000 })) ?? null;
   out.global = glob;
   out.coin = coin;
+  out.news = await safe(news(sym, coin?.name), errors, 'news feeds');
+  if (out.news && !out.news.feedsOk) { errors.push('news feeds: none reachable'); out.news = null; }
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
   res.status(200).json(out);
 }

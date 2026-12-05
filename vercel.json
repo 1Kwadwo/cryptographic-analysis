@@ -1,7 +1,13 @@
 {
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "functions": {
-    "api/explain.js": { "includeFiles": "lib/**", "maxDuration": 60 },
-    "api/data.js": { "maxDuration": 30 }
+    "api/data.js": {
+      "maxDuration": 30
+    },
+    "api/selftest.js": {
+      "maxDuration": 30
+    }
   }
 }
